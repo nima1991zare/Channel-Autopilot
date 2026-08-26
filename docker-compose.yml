@@ -1,0 +1,27 @@
+services:
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # local timezone used for fixed-time schedules and quiet hours
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ./data:/app/data
+      # optional: mount your watermark PNG and set WATERMARK_PATH=/app/assets/watermark.png
+      # - ./assets:/app/assets:ro
+
+  # Optional Postgres — uncomment and set in .env:
+  #   DB_URL=postgresql+asyncpg://autopilot:autopilot@db:5432/autopilot
+  # db:
+  #   image: postgres:16-alpine
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_USER: autopilot
+  #     POSTGRES_PASSWORD: autopilot
+  #     POSTGRES_DB: autopilot
+  #   volumes:
+  #     - pgdata:/var/lib/postgresql/data
+
+# volumes:
+#   pgdata:

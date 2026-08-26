@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+data/
+*.session
+*.session-journal
+.git/
+.venv/
+venv/
+README.md
