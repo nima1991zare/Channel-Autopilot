@@ -1,5 +1,4 @@
-"""Channel management: add/remove channels, mode, tone, language, schedule,
-caps, quiet hours, watermark and per-step pipeline toggles."""
+"""Channel management: targets, approval mode, schedule, caps, and watermark."""
 
 from __future__ import annotations
 
@@ -16,35 +15,27 @@ from bot.handlers.common import ChannelForm, describe_schedule, parse_schedule
 from bot.keyboards import (
     ChanCb,
     NavCb,
-    PipeCb,
     back_kb,
     channel_menu_kb,
     channels_list_kb,
     confirm_delete_kb,
-    pipeline_kb,
 )
 from bot.locales import t
-from bot.models import Channel, ChannelMode, default_pipeline
+from bot.models import Channel, ChannelMode
 from bot.models.audit import audit
 
 router = Router(name="channels")
 
-HASHTAG_CYCLE = [0, 1, 2, 3, 4, 5]
-SUMMARY_LEN_CYCLE = [200, 300, 400, 600, 800]
-
 
 def _channel_text(ch: Channel) -> str:
-    tone = (ch.tone_prompt or t("channel.tone_default"))[:200]
     return t(
         "channel.detail",
         title=html.escape(ch.title),
         tg_id=ch.tg_channel_id,
         mode=ch.mode,
-        lang=ch.target_lang,
         schedule=describe_schedule(ch.schedule),
         quiet=ch.quiet_hours or "—",
         cap=ch.max_per_day,
-        tone=html.escape(tone),
     )
 
 
@@ -121,11 +112,7 @@ async def add_channel_finish(message: Message, state: FSMContext, bot: Bot) -> N
             await message.answer(t("channel.already_added", title=html.escape(existing.title)))
             await state.clear()
             return
-        ch = Channel(
-            tg_channel_id=chat.id,
-            title=chat.title or str(chat.id),
-            pipeline=default_pipeline(),
-        )
+        ch = Channel(tg_channel_id=chat.id, title=chat.title or str(chat.id))
         session.add(ch)
         await session.flush()
         await audit(session, message.from_user.id, "add_channel", {"tg_id": chat.id})
@@ -164,8 +151,6 @@ async def channel_toggles(cq: CallbackQuery, callback_data: ChanCb) -> None:
 # ── text-input settings (FSM) ────────────────────────────────────────────────
 
 _PROMPTS = {
-    "tone": (ChannelForm.waiting_tone, "channel.tone_prompt_ask"),
-    "lang": (ChannelForm.waiting_lang, "channel.lang_ask"),
     "schedule": (ChannelForm.waiting_schedule, "channel.schedule_ask"),
     "quiet": (ChannelForm.waiting_quiet, "channel.quiet_ask"),
     "cap": (ChannelForm.waiting_cap, "channel.cap_ask"),
@@ -201,26 +186,6 @@ async def _apply_setting(message: Message, state: FSMContext, setter) -> None:  
     await state.clear()
     await message.answer(t("common.saved"))
     await message.answer(text, reply_markup=kb)
-
-
-@router.message(ChannelForm.waiting_tone)
-async def set_tone(message: Message, state: FSMContext) -> None:
-    def setter(ch: Channel, value: str) -> str | None:
-        ch.tone_prompt = None if value == "-" else value
-        return None
-
-    await _apply_setting(message, state, setter)
-
-
-@router.message(ChannelForm.waiting_lang)
-async def set_lang(message: Message, state: FSMContext) -> None:
-    def setter(ch: Channel, value: str) -> str | None:
-        if not (2 <= len(value) <= 5):
-            return t("channel.lang_invalid")
-        ch.target_lang = value.lower()
-        return None
-
-    await _apply_setting(message, state, setter)
 
 
 @router.message(ChannelForm.waiting_schedule)
@@ -259,49 +224,6 @@ async def set_cap(message: Message, state: FSMContext) -> None:
         return None
 
     await _apply_setting(message, state, setter)
-
-
-# ── pipeline toggles ─────────────────────────────────────────────────────────
-
-
-@router.callback_query(ChanCb.filter(F.action == "pipeline"))
-async def open_pipeline(cq: CallbackQuery, callback_data: ChanCb) -> None:
-    async with session_scope() as session:
-        ch = await session.get(Channel, callback_data.id)
-    if ch is None:
-        await cq.answer(t("common.not_found"), show_alert=True)
-        return
-    await cq.message.edit_text(t("channel.pipeline_title"), reply_markup=pipeline_kb(ch))
-    await cq.answer()
-
-
-@router.callback_query(PipeCb.filter())
-async def toggle_pipeline(cq: CallbackQuery, callback_data: PipeCb) -> None:
-    async with session_scope() as session:
-        ch = await session.get(Channel, callback_data.channel_id)
-        if ch is None:
-            await cq.answer(t("common.not_found"), show_alert=True)
-            return
-        pipe = default_pipeline()
-        pipe.update(ch.pipeline or {})
-        step = callback_data.step
-        if step == "hashtags":
-            idx = HASHTAG_CYCLE.index(pipe["hashtags"]) if pipe["hashtags"] in HASHTAG_CYCLE else 0
-            pipe["hashtags"] = HASHTAG_CYCLE[(idx + 1) % len(HASHTAG_CYCLE)]
-        elif step == "summary_len":
-            cur = pipe["summary_len"]
-            idx = SUMMARY_LEN_CYCLE.index(cur) if cur in SUMMARY_LEN_CYCLE else 1
-            pipe["summary_len"] = SUMMARY_LEN_CYCLE[(idx + 1) % len(SUMMARY_LEN_CYCLE)]
-        else:
-            pipe[step] = not bool(pipe.get(step))
-        ch.pipeline = pipe
-        await audit(session, cq.from_user.id, "channel_pipeline", {"id": ch.id, "step": step})
-        kb = pipeline_kb(ch)
-    try:
-        await cq.message.edit_reply_markup(reply_markup=kb)
-    except TelegramBadRequest:
-        pass
-    await cq.answer()
 
 
 # ── delete ───────────────────────────────────────────────────────────────────

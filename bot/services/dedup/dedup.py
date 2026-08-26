@@ -4,21 +4,15 @@ Layer 1 (exact):  SHA-256 of normalized text + URL — enforced by the DB unique
                   constraint on items.content_hash; the ingest job treats an
                   IntegrityError as "already seen".
 
-Layer 2 (fuzzy):  embedding cosine similarity against the last N items of the
-                  same channel (threshold configurable, default 0.88).
-                  If the embeddings API is unavailable (or EMBEDDING_MODEL is
-                  empty), falls back to trigram (3-gram) Jaccard similarity on
-                  normalized text.
+Layer 2 (fuzzy):  trigram (3-gram) Jaccard similarity against the last N items
+                  of the same channel.
 
 Same story from multiple sources therefore publishes only once per channel.
 """
 
 from __future__ import annotations
 
-import math
-from array import array
 from datetime import datetime
-from typing import Sequence
 
 from loguru import logger
 from sqlalchemy import select
@@ -28,31 +22,7 @@ from bot.config import get_settings
 from bot.models import Item, ItemStatus
 from bot.utils import normalize_text
 
-# ── embedding blob helpers (no numpy needed) ────────────────────────────────
-
-
-def encode_embedding(vec: Sequence[float]) -> bytes:
-    return array("f", vec).tobytes()
-
-
-def decode_embedding(blob: bytes) -> list[float]:
-    a = array("f")
-    a.frombytes(blob)
-    return list(a)
-
-
-def cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:
-    if len(a) != len(b) or not a:
-        return 0.0
-    dot = sum(x * y for x, y in zip(a, b))
-    na = math.sqrt(sum(x * x for x in a))
-    nb = math.sqrt(sum(y * y for y in b))
-    if na == 0 or nb == 0:
-        return 0.0
-    return dot / (na * nb)
-
-
-# ── trigram fallback ─────────────────────────────────────────────────────────
+# ── trigram similarity ───────────────────────────────────────────────────────
 
 
 def _trigrams(text: str) -> set[str]:
@@ -75,7 +45,6 @@ async def find_fuzzy_duplicate(
     session: AsyncSession,
     channel_id: int,
     text: str,
-    embedding: list[float] | None,
     exclude_item_id: int | None = None,
 ) -> tuple[int, float] | None:
     """Return (existing_item_id, similarity) if `text` duplicates a recent item.
@@ -85,7 +54,7 @@ async def find_fuzzy_duplicate(
     """
     settings = get_settings()
     stmt = (
-        select(Item.id, Item.embedding, Item.orig_text)
+        select(Item.id, Item.orig_text)
         .where(
             Item.channel_id == channel_id,
             Item.status.in_(
@@ -109,33 +78,18 @@ async def find_fuzzy_duplicate(
 
     started = datetime.now()
 
-    # Preferred: embedding cosine similarity
-    if embedding is not None:
-        best: tuple[int, float] | None = None
-        for item_id, blob, _orig in rows:
-            if blob is None:
-                continue
-            sim = cosine_similarity(embedding, decode_embedding(blob))
-            if best is None or sim > best[1]:
-                best = (item_id, sim)
-        if best is not None and best[1] >= settings.dedup_threshold:
-            logger.info(
-                "Fuzzy dup (embeddings): item {} sim={:.3f} ({} candidates, {:.0f}ms)",
-                best[0],
-                best[1],
-                len(rows),
-                (datetime.now() - started).total_seconds() * 1000,
-            )
-            return best
-        return None
-
-    # Fallback: trigram similarity
-    best = None
-    for item_id, _blob, orig in rows:
+    best: tuple[int, float] | None = None
+    for item_id, orig in rows:
         sim = trigram_similarity(text, orig or "")
         if best is None or sim > best[1]:
             best = (item_id, sim)
     if best is not None and best[1] >= settings.trigram_threshold:
-        logger.info("Fuzzy dup (trigram): item {} sim={:.3f}", best[0], best[1])
+        logger.info(
+            "Fuzzy dup (trigram): item {} sim={:.3f} ({} candidates, {:.0f}ms)",
+            best[0],
+            best[1],
+            len(rows),
+            (datetime.now() - started).total_seconds() * 1000,
+        )
         return best
     return None

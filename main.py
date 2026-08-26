@@ -1,4 +1,4 @@
-"""automation Channel Autopilot — entrypoint.
+"""Telegram Channel Relay entrypoint.
 
 Starts the aiogram bot (admin UI + publishing) and the APScheduler jobs
 (fetch → process → publish → cleanup). The Telethon scraper connects lazily

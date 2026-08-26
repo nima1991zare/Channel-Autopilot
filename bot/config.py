@@ -24,14 +24,6 @@ class Settings(BaseSettings):
     # NoDecode: we parse "111,222" ourselves instead of requiring JSON
     admin_ids: Annotated[list[int], NoDecode] = []
 
-    # automation provider (provider-compatible)
-    ai_base_url: str = "https://api.provider.com/v1"
-    ai_api_key: str = ""
-    ai_model: str = "model-mini"
-    embedding_model: str = ""
-    ai_cost_input_per_1m: float = 0.0
-    ai_cost_output_per_1m: float = 0.0
-
     # Telethon userbot (optional)
     telethon_api_id: int | None = None
     telethon_api_hash: str | None = None
@@ -45,7 +37,6 @@ class Settings(BaseSettings):
     default_lang: str = "en"
     dry_run: bool = False
     watermark_path: str = ""
-    dedup_threshold: float = 0.88
     trigram_threshold: float = 0.55
     dedup_window: int = 500
     max_media_mb: int = 20
@@ -71,11 +62,6 @@ class Settings(BaseSettings):
     @property
     def telethon_enabled(self) -> bool:
         return bool(self.telethon_api_id and self.telethon_api_hash)
-
-    @property
-    def embeddings_enabled(self) -> bool:
-        return bool(self.embedding_model)
-
 
 @lru_cache
 def get_settings() -> Settings:

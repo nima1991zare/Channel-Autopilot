@@ -1,4 +1,4 @@
-"""/admin dashboard: per-channel status, queue size, posts today, automation cost."""
+"""Admin dashboard: per-channel status, queue size, and posts today."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from bot.config import get_settings
 from bot.db import session_scope
 from bot.keyboards import NavCb, dashboard_kb
 from bot.locales import t
-from bot.models import AIUsage, Channel, Item, ItemStatus
+from bot.models import Channel, Item, ItemStatus
 from bot.models.base import utcnow
 
 router = Router(name="admin")
@@ -60,23 +60,6 @@ async def build_dashboard() -> str:
                 )
             )
 
-        tokens_in, tokens_out = (
-            await session.execute(
-                select(
-                    func.coalesce(func.sum(AIUsage.tokens_in), 0),
-                    func.coalesce(func.sum(AIUsage.tokens_out), 0),
-                ).where(AIUsage.created_at >= day_start)
-            )
-        ).one()
-
-    cost = (
-        tokens_in * settings.ai_cost_input_per_1m
-        + tokens_out * settings.ai_cost_output_per_1m
-    ) / 1_000_000
-    lines.append("")
-    lines.append(
-        t("dash.ai_today", tokens_in=tokens_in, tokens_out=tokens_out, cost=f"{cost:.4f}")
-    )
     return "\n".join(lines)
 
 

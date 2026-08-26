@@ -13,18 +13,10 @@ class NavCb(CallbackData, prefix="nav"):
 
 
 class ChanCb(CallbackData, prefix="ch"):
-    """Channel actions: open/mode/tone/lang/schedule/quiet/cap/wm/toggle/
-    pipeline/sources/delete/delete_yes/add."""
+    """Channel actions: open/mode/schedule/quiet/cap/wm/toggle/sources/delete."""
 
     action: str
     id: int = 0
-
-
-class PipeCb(CallbackData, prefix="pipe"):
-    """Pipeline step toggles for a channel."""
-
-    channel_id: int
-    step: str  # summarize/rewrite/translate/emoji/attribution/hashtags/summary_len
 
 
 class SrcCb(CallbackData, prefix="src"):

@@ -1,4 +1,4 @@
-"""Processing job: NEW items → fuzzy dedup → automation pipeline → QUEUED.
+"""Processing job: NEW items -> fuzzy dedup -> deterministic formatting -> QUEUED.
 
 Idempotency: each item is claimed with an optimistic status transition
 (UPDATE ... WHERE status='new'), so two overlapping runs can never process
@@ -14,9 +14,8 @@ from sqlalchemy import select, update
 from bot.db import session_scope
 from bot.models import Channel, Item, ItemStatus, Source
 from bot.notify import failure_tracker
-from bot.services.automation import get_ai_client, run_pipeline
-from bot.services.dedup import encode_embedding, find_fuzzy_duplicate
-from bot.utils import normalize_text
+from bot.services.dedup import find_fuzzy_duplicate
+from bot.services.processing import prepare_post
 
 BATCH_SIZE = 6
 
@@ -31,8 +30,6 @@ async def _claim(session, item_id: int) -> bool:  # type: ignore[no-untyped-def]
 
 
 async def _process_one(item_id: int) -> None:
-    automation = get_ai_client()
-
     async with session_scope() as session:
         if not await _claim(session, item_id):
             return
@@ -44,14 +41,8 @@ async def _process_one(item_id: int) -> None:
             item.error = "channel deleted"
             return
 
-        # ── fuzzy dedup ──────────────────────────────────────────────────────
-        norm = normalize_text(item.orig_text)
-        embedding = await automation.embed(norm, session=session, item_id=item.id)
-        if embedding is not None:
-            item.embedding = encode_embedding(embedding)
-
         dup = await find_fuzzy_duplicate(
-            session, item.channel_id, item.orig_text, embedding, exclude_item_id=item.id
+            session, item.channel_id, item.orig_text, exclude_item_id=item.id
         )
         if dup is not None:
             item.status = ItemStatus.DUPLICATE
@@ -59,21 +50,13 @@ async def _process_one(item_id: int) -> None:
             logger.info("Item {} dropped as duplicate of {}", item.id, dup[0])
             return
 
-        # ── automation pipeline ──────────────────────────────────────────────────────
         source = await session.get(Source, item.source_id) if item.source_id else None
         source_title = source.display_name if source else None
 
-        result = await run_pipeline(
-            session, channel, item.orig_text, item.url, source_title, item_id=item.id
-        )
-        item.processed_text = result.text
-        item.ai_failed = result.ai_failed
-        item.error = result.error
+        item.processed_text = prepare_post(item.orig_text, item.url, source_title)
+        item.error = None
         item.status = ItemStatus.QUEUED
-        logger.info(
-            "Item {} processed for channel {} (ai_failed={})",
-            item.id, channel.title, result.ai_failed,
-        )
+        logger.info("Item {} processed for channel {}", item.id, channel.title)
 
 
 async def process_tick(bot: Bot) -> None:
@@ -93,7 +76,7 @@ async def process_tick(bot: Bot) -> None:
     if not ids:
         return
 
-    for item_id in ids:  # sequential: keeps automation rate usage predictable
+    for item_id in ids:
         try:
             await _process_one(item_id)
             failure_tracker.ok("process")

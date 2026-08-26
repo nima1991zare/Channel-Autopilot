@@ -6,14 +6,13 @@ STRINGS: dict[str, str] = {
     "common.cancelled": "لغو شد.",
     "common.not_found": "پیدا نشد — احتمالاً حذف شده است.",
     # dashboard
-    "dash.title": "🤖 <b>خلبان خودکار کانال — داشبورد</b>",
+    "dash.title": "📣 <b>انتقال محتوای کانال تلگرام — داشبورد</b>",
     "dash.dry_run_on": "🧪 <b>حالت آزمایشی (DRY RUN) فعال است</b> — هیچ‌چیز در کانال‌ها منتشر نمی‌شود.",
     "dash.no_channels": "هنوز کانالی ندارید. از «📢 کانال‌ها → ➕» اضافه کنید.",
     "dash.channel_row": (
         "{state} <b>{title}</b> [{mode}] — صف: {queued}، "
         "در انتظار تأیید: {pending}، امروز: {today}/{cap}"
     ),
-    "dash.ai_today": "🧠 مصرف امروز automation: {tokens_in} ورودی / {tokens_out} خروجی توکن (~${cost})",
     # keyboards
     "kb.channels": "📢 کانال‌ها",
     "kb.queue": "📥 صف",
@@ -26,24 +25,14 @@ STRINGS: dict[str, str] = {
     "kb.mode_approval": "🙋 حالت: تأیید ادمین",
     "kb.enabled": "🟢 فعال",
     "kb.disabled": "⏸ متوقف",
-    "kb.tone": "🎙 لحن کانال",
-    "kb.lang": "🌐 زبان: {lang}",
     "kb.schedule": "🗓 زمان‌بندی",
     "kb.quiet": "😴 ساعات سکوت",
     "kb.cap": "📈 سقف: {cap} در روز",
     "kb.watermark": "{state} واترمارک",
-    "kb.pipeline": "🧠 خط لوله automation",
     "kb.sources": "📡 منابع",
     "kb.delete": "🗑 حذف",
     "kb.confirm_delete": "🗑 بله، حذف شود",
     "kb.cancel": "✖️ انصراف",
-    "kb.pipe_summarize": "خلاصه‌سازی",
-    "kb.pipe_rewrite": "بازنویسی (لحن)",
-    "kb.pipe_translate": "ترجمه",
-    "kb.pipe_emoji": "ایموجی",
-    "kb.pipe_attribution": "ذکر منبع",
-    "kb.pipe_hashtags": "#️⃣ هشتگ‌ها: {n}",
-    "kb.pipe_summary_len": "📏 طول خلاصه: {n}",
     "kb.add_source": "➕ افزودن منبع",
     "kb.src_type_rss": "📰 RSS",
     "kb.src_type_telegram": "📣 تلگرام",
@@ -66,12 +55,10 @@ STRINGS: dict[str, str] = {
     "channel.detail": (
         "📢 <b>{title}</b>\n"
         "شناسه: <code>{tg_id}</code>\n"
-        "حالت: <b>{mode}</b> | زبان: <b>{lang}</b>\n"
+        "حالت: <b>{mode}</b>\n"
         "زمان‌بندی: {schedule}\n"
-        "ساعات سکوت: {quiet} | سقف: {cap} در روز\n\n"
-        "🎙 لحن: <i>{tone}</i>"
+        "ساعات سکوت: {quiet} | سقف: {cap} در روز"
     ),
-    "channel.tone_default": "(پیش‌فرض: خنثی، روشن و مختصر)",
     "channel.add_prompt": (
         "یک پیام از کانال مقصد فوروارد کنید، یا @نام‌کاربری یا شناسه عددی "
         "(-100…) آن را بفرستید.\n\n⚠️ ربات باید از قبل ادمین کانال با مجوز "
@@ -84,12 +71,6 @@ STRINGS: dict[str, str] = {
     "channel.resolve_failed": "❌ کانال پیدا نشد: {error}",
     "channel.already_added": "این کانال قبلاً اضافه شده است: <b>{title}</b>",
     "channel.added": "✅ کانال <b>{title}</b> اضافه شد.",
-    "channel.tone_prompt_ask": (
-        "پرامپت لحن جدید را بفرستید (توضیح صدای کانال)، مثلاً «لحن خودمانی خبر "
-        "تکنولوژی، جمله‌های کوتاه و کوبنده».\nبرای بازگشت به پیش‌فرض «-» بفرستید."
-    ),
-    "channel.lang_ask": "کد زبان مقصد را بفرستید، مثلاً <code>fa</code> یا <code>en</code>.",
-    "channel.lang_invalid": "لطفاً یک کد زبان ۲ تا ۵ حرفی بفرستید (مثلاً fa ،en).",
     "channel.schedule_ask": (
         "زمان‌بندی را بفرستید:\n"
         "• <code>interval 60</code> — هر ۶۰ دقیقه\n"
@@ -103,10 +84,6 @@ STRINGS: dict[str, str] = {
     "channel.quiet_invalid": "قالب: <code>00:00-08:00</code> یا <code>off</code>.",
     "channel.cap_ask": "حداکثر تعداد پست در روز را بفرستید (۱ تا ۲۰۰).",
     "channel.cap_invalid": "لطفاً عددی بین ۱ تا ۲۰۰ بفرستید.",
-    "channel.pipeline_title": (
-        "🧠 <b>خط لوله automation</b>\nمراحل را برای این کانال روشن/خاموش کنید. تعداد "
-        "هشتگ و طول خلاصه بین مقادیر ازپیش‌تعریف‌شده می‌چرخد."
-    ),
     "channel.delete_confirm": "این کانال با همه منابع و آیتم‌هایش حذف شود؟",
     "channel.deleted": "کانال حذف شد.",
     # sources
@@ -133,7 +110,7 @@ STRINGS: dict[str, str] = {
     "source.weight_ask": "وزن اولویت را بفرستید (۱ تا ۱۰۰). بیشتر = انتشار زودتر.",
     "source.weight_invalid": "لطفاً عددی بین ۱ تا ۱۰۰ بفرستید.",
     "source.filters_ask": (
-        "فیلتر کلیدواژه‌ها را بفرستید:\n<code>include: automation, robots\nexclude: شایعه</code>\n"
+        "فیلتر کلیدواژه‌ها را بفرستید:\n<code>include: امنیت, رباتیک\nexclude: شایعه</code>\n"
         "برای پاک‌کردن همه فیلترها «-» بفرستید."
     ),
     "source.test_running": "در حال دریافت آزمایشی…",
@@ -167,10 +144,8 @@ STRINGS: dict[str, str] = {
     "stats.title": "📊 <b>آمار — {days} روز گذشته</b>",
     "stats.posts_header": "پست‌های منتشرشده به تفکیک منبع:",
     "stats.dedup": "♻️ موارد تکراری حذف‌شده: <b>{count}</b>",
-    "stats.automation": "🧠 توکن‌های automation: {tokens_in} ورودی / {tokens_out} خروجی (~${cost})",
     # posts / alerts
     "post.source": "منبع",
-    "item.ai_failed_note": "⚠️ هوش مصنوعی ناموفق بود — محتوای خام",
     "dry_run.prefix": "🧪 <b>[آزمایشی]</b> در حالت واقعی در <b>{channel}</b> منتشر می‌شد:",
     "alert.no_rights": (
         "🚨 نمی‌توانم در <b>{channel}</b> پست بگذارم — دسترسی ادمین ندارم. "

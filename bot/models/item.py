@@ -1,4 +1,4 @@
-"""A single piece of content flowing through the pipeline."""
+"""A single piece of content flowing through ingestion and publishing."""
 
 from __future__ import annotations
 
@@ -8,11 +8,9 @@ from typing import Any
 from sqlalchemy import (
     JSON,
     BigInteger,
-    Boolean,
     DateTime,
     ForeignKey,
     Integer,
-    LargeBinary,
     String,
     Text,
 )
@@ -24,7 +22,7 @@ from bot.models.base import Base, utcnow
 class ItemStatus:
     NEW = "new"                            # ingested, not yet processed
     DUPLICATE = "duplicate"                # dropped by fuzzy dedup
-    PROCESSED = "processed"                # automation done (transient, see QUEUED)
+    PROCESSED = "processed"                # claimed for processing (transient)
     QUEUED = "queued"                      # ready to publish
     PUBLISHING = "publishing"              # claimed by a publish worker (lock)
     PENDING_APPROVAL = "pending_approval"  # draft sent to admins
@@ -48,10 +46,8 @@ class Item(Base):
     orig_media: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     content_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    embedding: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     status: Mapped[str] = mapped_column(String(24), default=ItemStatus.NEW, index=True)
     processed_text: Mapped[str | None] = mapped_column(Text, nullable=True)
-    ai_failed: Mapped[bool] = mapped_column(Boolean, default=False)
     error: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     scheduled_for: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     pending_since: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

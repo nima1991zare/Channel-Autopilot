@@ -12,14 +12,14 @@ services:
       # - ./assets:/app/assets:ro
 
   # Optional Postgres — uncomment and set in .env:
-  #   DB_URL=postgresql+asyncpg://autopilot:autopilot@db:5432/autopilot
+  #   DB_URL=postgresql+asyncpg://channelrelay:channelrelay@db:5432/channelrelay
   # db:
   #   image: postgres:16-alpine
   #   restart: unless-stopped
   #   environment:
-  #     POSTGRES_USER: autopilot
-  #     POSTGRES_PASSWORD: autopilot
-  #     POSTGRES_DB: autopilot
+  #     POSTGRES_USER: channelrelay
+  #     POSTGRES_PASSWORD: channelrelay
+  #     POSTGRES_DB: channelrelay
   #   volumes:
   #     - pgdata:/var/lib/postgresql/data
 

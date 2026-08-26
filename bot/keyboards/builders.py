@@ -10,7 +10,6 @@ from bot.keyboards.callbacks import (
     ChanCb,
     ComposeCb,
     NavCb,
-    PipeCb,
     SrcCb,
     StatsCb,
 )
@@ -64,8 +63,6 @@ def channel_menu_kb(ch: Channel) -> InlineKeyboardMarkup:
         text=t("kb.enabled") if ch.enabled else t("kb.disabled"),
         callback_data=ChanCb(action="toggle", id=ch.id),
     )
-    b.button(text=t("kb.tone"), callback_data=ChanCb(action="tone", id=ch.id))
-    b.button(text=t("kb.lang", lang=ch.target_lang), callback_data=ChanCb(action="lang", id=ch.id))
     b.button(text=t("kb.schedule"), callback_data=ChanCb(action="schedule", id=ch.id))
     b.button(text=t("kb.quiet"), callback_data=ChanCb(action="quiet", id=ch.id))
     b.button(text=t("kb.cap", cap=ch.max_per_day), callback_data=ChanCb(action="cap", id=ch.id))
@@ -73,38 +70,10 @@ def channel_menu_kb(ch: Channel) -> InlineKeyboardMarkup:
         text=t("kb.watermark", state=_on(ch.watermark_enabled)),
         callback_data=ChanCb(action="wm", id=ch.id),
     )
-    b.button(text=t("kb.pipeline"), callback_data=ChanCb(action="pipeline", id=ch.id))
     b.button(text=t("kb.sources"), callback_data=ChanCb(action="sources", id=ch.id))
     b.button(text=t("kb.delete"), callback_data=ChanCb(action="delete", id=ch.id))
     b.button(text=t("kb.back"), callback_data=NavCb(to="channels"))
-    b.adjust(2, 2, 2, 2, 2, 1)
-    return b.as_markup()
-
-
-def pipeline_kb(ch: Channel) -> InlineKeyboardMarkup:
-    b = InlineKeyboardBuilder()
-    steps = [
-        ("summarize", t("kb.pipe_summarize")),
-        ("rewrite", t("kb.pipe_rewrite")),
-        ("translate", t("kb.pipe_translate")),
-        ("emoji", t("kb.pipe_emoji")),
-        ("attribution", t("kb.pipe_attribution")),
-    ]
-    for step, label in steps:
-        b.button(
-            text=f"{_on(bool(ch.pipe(step)))} {label}",
-            callback_data=PipeCb(channel_id=ch.id, step=step),
-        )
-    b.button(
-        text=t("kb.pipe_hashtags", n=ch.pipe("hashtags", 0)),
-        callback_data=PipeCb(channel_id=ch.id, step="hashtags"),
-    )
-    b.button(
-        text=t("kb.pipe_summary_len", n=ch.pipe("summary_len", 400)),
-        callback_data=PipeCb(channel_id=ch.id, step="summary_len"),
-    )
-    b.button(text=t("kb.back"), callback_data=ChanCb(action="open", id=ch.id))
-    b.adjust(1)
+    b.adjust(2, 2, 2, 2, 1)
     return b.as_markup()
 
 

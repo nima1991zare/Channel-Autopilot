@@ -157,7 +157,7 @@ async def send_approval_preview(bot: Bot, session: AsyncSession, item: Item, cha
         "approval.header",
         channel=channel.title,
         item=item.id,
-        note=(" — " + t("item.ai_failed_note")) if item.ai_failed else "",
+        note="",
     )
     body = item.processed_text or item.orig_text
     preview = f"{header}\n\n{body}"

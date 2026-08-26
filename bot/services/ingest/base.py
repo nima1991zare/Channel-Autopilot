@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 
-USER_AGENT = "Mozilla/5.0 (compatible; ChannelAutopilot/1.0; +https://example.invalid)"
+USER_AGENT = "Mozilla/5.0 (compatible; TelegramChannelRelay/1.0; +https://example.invalid)"
 
 HTTP_TIMEOUT = httpx.Timeout(20.0, connect=10.0)
 

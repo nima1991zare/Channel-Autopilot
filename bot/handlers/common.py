@@ -7,8 +7,6 @@ from aiogram.fsm.state import State, StatesGroup
 
 class ChannelForm(StatesGroup):
     waiting_channel = State()
-    waiting_tone = State()
-    waiting_lang = State()
     waiting_schedule = State()
     waiting_quiet = State()
     waiting_cap = State()
@@ -59,7 +57,7 @@ def parse_schedule(raw: str) -> dict | None:
 
 
 def parse_filters(raw: str) -> dict:
-    """Format:  'include: automation, robotics\\nexclude: crypto'  — or '-' to clear."""
+    """Format: 'include: security, robotics\\nexclude: rumor' or '-' to clear."""
     filters = {"include": [], "exclude": []}
     if raw.strip() == "-":
         return filters

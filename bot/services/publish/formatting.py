@@ -25,28 +25,19 @@ def _is_rtl(text: str) -> bool:
 
 def format_post(
     text: str,
-    hashtags: list[str],
     url: str | None,
     source_title: str | None,
-    attribution: bool = True,
-    ai_failed: bool = False,
 ) -> str:
-    """Assemble the final HTML post body from plain-text automation output."""
+    """Assemble the final HTML post body from plain source text."""
     body = html.escape(text.strip(), quote=False)
 
     if _is_rtl(text):
         # prefix each line with RLM so links/numbers don't flip the direction
         body = "\n".join(f"{_RLM}{line}" if line.strip() else line for line in body.splitlines())
 
-    parts: list[str] = []
-    if ai_failed:
-        parts.append(f"<i>{html.escape(t('item.ai_failed_note'))}</i>")
-    parts.append(body)
+    parts = [body]
 
-    if hashtags:
-        parts.append(" ".join(html.escape(h) for h in hashtags))
-
-    if attribution and url:
+    if url:
         label = html.escape(source_title or t("post.source"))
         parts.append(f'🔗 <a href="{html.escape(url, quote=True)}">{label}</a>')
 

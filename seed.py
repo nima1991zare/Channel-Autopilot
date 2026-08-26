@@ -18,9 +18,9 @@ from sqlalchemy import select
 if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles
 
-from bot.config import get_settings, setup_logging
+from bot.config import setup_logging
 from bot.db import init_db, session_scope
-from bot.models import Channel, ChannelMode, Source, SourceType, default_pipeline
+from bot.models import Channel, ChannelMode, Source, SourceType
 
 SAMPLE_SOURCES = [
     ("The Verge", "https://www.theverge.com/rss/index.xml"),
@@ -39,10 +39,7 @@ async def seed(tg_channel_id: int, title: str) -> None:
                 tg_channel_id=tg_channel_id,
                 title=title,
                 mode=ChannelMode.APPROVAL,  # safe default: admin approves drafts
-                tone_prompt="Casual tech news voice. Short punchy sentences. No hype.",
-                target_lang=get_settings().default_lang,
                 schedule={"mode": "interval", "minutes": 90},
-                pipeline=default_pipeline(),
                 max_per_day=10,
                 quiet_hours="00:00-08:00",
             )

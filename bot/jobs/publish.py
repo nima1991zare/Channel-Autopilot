@@ -5,8 +5,7 @@ Schedule semantics (Channel.schedule JSON):
   {"mode": "fixed", "times": ["09:00", …]}  → slots at fixed local times
 
 At each slot the highest-priority QUEUED item is dispatched:
-  * mode AUTO      → published directly (unless the automation failed for that item —
-                     those always go to the approval queue as drafts)
+  * mode AUTO      → published directly
   * mode APPROVAL  → sent to admins as a draft with inline buttons
 
 Constraints respected: quiet hours, max posts/day.
@@ -108,10 +107,9 @@ async def _dispatch_channel(bot: Bot, channel_id: int) -> None:
         channel = await session.get(Channel, channel_id)
         if item is None or channel is None:
             return
-        if channel.mode == ChannelMode.AUTO and not item.ai_failed:
+        if channel.mode == ChannelMode.AUTO:
             await publish_item(bot, session, item, channel)
         else:
-            # APPROVAL mode — and automation-failed drafts even in AUTO mode
             await send_approval_preview(bot, session, item, channel)
 
 

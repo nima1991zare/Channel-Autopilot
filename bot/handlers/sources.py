@@ -1,5 +1,4 @@
-"""Source management: add/remove/pause sources, filters, intervals, weight,
-and end-to-end test fetch (fetch → automation pipeline → preview to admin)."""
+"""Source management, filtering, intervals, priority, and test previews."""
 
 from __future__ import annotations
 
@@ -169,10 +168,10 @@ _ASK = {
 
 @router.callback_query(SrcCb.filter(F.action.in_(set(_ASK))))
 async def source_setting_start(cq: CallbackQuery, callback_data: SrcCb, state: FSMContext) -> None:
-    fsm_state, prompt = _ASK[callback_data.action]
+    fsm_state, message_key = _ASK[callback_data.action]
     await state.set_state(fsm_state)
     await state.update_data(source_id=callback_data.id)
-    await cq.message.answer(t(prompt), reply_markup=back_kb("channels"))
+    await cq.message.answer(t(message_key), reply_markup=back_kb("channels"))
     await cq.answer()
 
 
@@ -234,8 +233,8 @@ async def set_filters(message: Message, state: FSMContext) -> None:
 @router.callback_query(SrcCb.filter(F.action == "test"))
 async def test_fetch(cq: CallbackQuery, callback_data: SrcCb) -> None:
     from bot.jobs.fetch import fetch_source_items
-    from bot.services.automation import run_pipeline
     from bot.services.ingest import matches_filters
+    from bot.services.processing import prepare_post
 
     await cq.answer(t("source.test_running"))
 
@@ -244,8 +243,6 @@ async def test_fetch(cq: CallbackQuery, callback_data: SrcCb) -> None:
         if s is None:
             await cq.message.answer(t("common.not_found"))
             return
-        channel = await session.get(Channel, s.channel_id)
-
     try:
         raw_items = await fetch_source_items(s)
     except Exception as exc:  # noqa: BLE001
@@ -259,13 +256,10 @@ async def test_fetch(cq: CallbackQuery, callback_data: SrcCb) -> None:
         return
 
     raw = candidates[0]
-    async with session_scope() as session:
-        result = await run_pipeline(
-            session, channel, raw.text, raw.url, s.display_name, item_id=None
-        )
+    result = prepare_post(raw.text, raw.url, s.display_name)
 
     header = t("source.test_result", name=html.escape(s.display_name))
-    await cq.message.answer(f"{header}\n\n{result.text}"[:4000], disable_web_page_preview=True)
+    await cq.message.answer(f"{header}\n\n{result}"[:4000], disable_web_page_preview=True)
 
 
 # ── delete ───────────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-"""Stats: posts per source, dedup hits, automation token spend (7/30 days)."""
+"""Stats: posts per source and deduplication hits over 7 or 30 days."""
 
 from __future__ import annotations
 
@@ -10,18 +10,16 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery
 from sqlalchemy import func, select
 
-from bot.config import get_settings
 from bot.db import session_scope
 from bot.keyboards import NavCb, StatsCb, stats_kb
 from bot.locales import t
-from bot.models import AIUsage, Item, ItemStatus, Source
+from bot.models import Item, ItemStatus, Source
 from bot.models.base import utcnow
 
 router = Router(name="stats")
 
 
 async def build_stats(days: int) -> str:
-    settings = get_settings()
     since = utcnow() - timedelta(days=days)
     lines = [t("stats.title", days=days), ""]
 
@@ -58,23 +56,6 @@ async def build_stats(days: int) -> str:
         lines.append("")
         lines.append(t("stats.dedup", count=dup_exact_window))
 
-        # automation token spend
-        tokens_in, tokens_out = (
-            await session.execute(
-                select(
-                    func.coalesce(func.sum(AIUsage.tokens_in), 0),
-                    func.coalesce(func.sum(AIUsage.tokens_out), 0),
-                ).where(AIUsage.created_at >= since)
-            )
-        ).one()
-
-    cost = (
-        tokens_in * settings.ai_cost_input_per_1m
-        + tokens_out * settings.ai_cost_output_per_1m
-    ) / 1_000_000
-    lines.append(
-        t("stats.automation", tokens_in=tokens_in, tokens_out=tokens_out, cost=f"{cost:.4f}")
-    )
     return "\n".join(lines)
 
 

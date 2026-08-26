@@ -186,7 +186,6 @@ async def edit_finish(message: Message, state: FSMContext, bot: Bot) -> None:
             await state.clear()
             return
         item.processed_text = new_text
-        item.ai_failed = False
         await audit(session, message.from_user.id, "edit_draft", {"item": item.id})
         channel = await session.get(Channel, item.channel_id)
         header = t("approval.header", channel=channel.title, item=item.id, note="")
