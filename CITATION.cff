@@ -7,7 +7,7 @@ authors:
     given-names: Nima
     email: nima1991zare@gmail.com
     website: "https://nimabuild.podu.dev/"
-repository-code: "https://github.com/nimabuild/Channel-Autopilot"
+repository-code: "https://github.com/nima1991zare/Channel-Autopilot"
 url: "https://nimabuild.podu.dev/"
 abstract: "Telegram channel ingestion, deterministic rewriting, deduplication and scheduled publishing - by Nima Zare"
 keywords:
